@@ -159,16 +159,17 @@ tr.redefine td.name { font-style: italic; color: var(--text-2); }
    y todas las tablas comparten las mismas columnas para que se lean alineadas. */
 .records > *, .record, .record .table-wrap { min-width: 0; }
 .record .table-wrap { max-width: 100%; }
-.record table { table-layout: fixed; width: 100%; min-width: 920px; }
-.record th:nth-child(1) { width: 64px; }
-.record th:nth-child(2) { width: 24%; }
-.record th:nth-child(3) { width: 118px; }
-.record th:nth-child(4) { width: 17%; }
+.record table { table-layout: fixed; width: 100%; min-width: 860px; }
+.record th:nth-child(1) { width: 56px; }   /* nivel */
+.record th:nth-child(2) { width: 23%; }    /* campo */
+.record th:nth-child(3) { width: 112px; }  /* tipo */
+.record th:nth-child(4) { width: 16%; }    /* formato */
 .record th:nth-child(5),
 .record th:nth-child(6),
 .record th:nth-child(7),
-.record th:nth-child(8) { width: 72px; text-align: right; }
-.record th:nth-child(9) { width: 18%; }
+.record th:nth-child(8) { width: 66px; text-align: right; }  /* desde, hasta, long., total */
+/* la columna Detalle toma el resto */
 .record td { overflow: hidden; text-overflow: ellipsis; }
-.record td:nth-child(9), .record td:last-child { white-space: normal; overflow-wrap: anywhere; }
+.record td:nth-child(4), .record td:nth-child(9) { white-space: normal; overflow-wrap: anywhere; }
+.record td .nota { display: block; color: var(--text-3); font-style: italic; }
 .record > .totals { overflow-wrap: anywhere; }

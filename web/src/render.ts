@@ -98,8 +98,7 @@ function fieldRow(f: Row, depth: number): HTMLTableRowElement {
     h("td", { class: "num" }, f.hasta),
     h("td", { class: "num" }, f.longitud),
     h("td", { class: "num" }, f.longitud_total !== f.longitud ? f.longitud_total : ""),
-    h("td", { class: "muted" }, detail(f)),
-    h("td", { class: "muted" }, f.nota ?? ""),
+    h("td", { class: "muted" }, detail(f), f.nota ? h("span", { class: "nota" }, f.nota) : null),
   );
 }
 
@@ -144,7 +143,7 @@ function record(r: RecordDoc, filter: string, selected: boolean): HTMLElement | 
           h(
             "tr",
             {},
-            ...["Nivel", "Campo", "Tipo", "Formato", "Desde", "Hasta", "Long.", "Total", "Detalle", "Nota"].map((c) =>
+            ...["Nivel", "Campo", "Tipo", "Formato", "Desde", "Hasta", "Long.", "Total", "Detalle"].map((c) =>
               h("th", { scope: "col" }, c),
             ),
           ),
