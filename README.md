@@ -19,6 +19,11 @@ Aplicación web para documentar **diseños de registro** de programas mainframe.
 El análisis lo hace la librería [recordlayout](https://github.com/facundogirardi/recordlayout), que también
 tiene su propia CLI. Esta aplicación le agrega la interfaz web.
 
+## Objetivo
+
+- Que cualquier persona del equipo pueda documentar los **diseños de registro** de un programa COBOL o Natural desde el navegador, sin instalar nada.
+- Detecta qué copybooks o data areas faltan y exporta el resultado a Excel, CSV o JSON.
+
 ## Arquitectura
 
 ```
@@ -158,6 +163,26 @@ No hace falta instalar nada en tu máquina: todo se hace desde la consola web de
 Con el tráfico de un portfolio, el costo es prácticamente cero: Cloud Run cobra solo mientras atiende requests y
 escala a cero. Para dar de baja todo, borrá el servicio en Cloud Run o directamente el proyecto
 (☰ → IAM & Admin → Settings → **Shut down**).
+
+## Flujo de trabajo con Git
+
+- `main` es la rama estable: siempre compila y pasa los tests.
+- Cada cambio se hace en una rama corta que sale de `main`, con un prefijo según el tipo: `feat/`, `fix/`, `docs/` o `chore/`.
+- Los commits son chicos y describen qué cambia y por qué (por ejemplo, `fix: redondeo de importes negativos`).
+- Se abre un Pull Request contra `main`. GitHub Actions corre `gofmt`, `go vet`, los tests con `-race`, el typecheck y build del frontend, y la verificación de que el frontend quedó embebido. Se mergea solo con el CI en verde.
+
+```bash
+git switch main && git pull
+git switch -c feat/mi-cambio
+# cambios + tests; antes de subir, lo mismo que corre el CI:
+gofmt -l . && go vet ./... && go test -race ./...
+cd web && npm ci && npm run typecheck && npm run build
+git add -A && git commit -m "feat: descripción del cambio"
+git push -u origin feat/mi-cambio
+gh pr create --fill
+```
+
+Cuando el CI de `main` termina en verde, el workflow `deploy` construye la imagen y la publica en **Cloud Run** (servicio `recordlayout-web`) sin pasos manuales. También se puede lanzar a mano desde *Actions → deploy → Run workflow*. Para volver atrás, se revierte el commit (`git revert`) y el pipeline despliega la versión anterior.
 
 ## Licencia
 
