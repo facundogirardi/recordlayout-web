@@ -1,7 +1,9 @@
-import "./style.css";
+import "./theme.css";
+import "./app.css";
 import { analyze, ApiError, detect, download, samples, type AnalyzeInput } from "./api";
 import { byId, h } from "./dom";
 import { languageName, percent, renderHeader, renderRecords } from "./render";
+import { setupTheme } from "./theme";
 import type { AnalyzeResponse, ExportFormat } from "./types";
 
 const form = byId<HTMLFormElement>("form");
@@ -16,6 +18,11 @@ const expandCheck = byId<HTMLInputElement>("expand");
 const detected = byId<HTMLSpanElement>("detected");
 const analyzeButton = byId<HTMLButtonElement>("analyze");
 const result = byId<HTMLDivElement>("result");
+
+setupTheme(document.getElementById("theme"));
+
+/** Estado vacío inicial (definido en index.html), para restaurarlo al limpiar. */
+const emptyState = [...result.childNodes].map((n) => n.cloneNode(true));
 
 /** Estado de la sesión: el programa se guarda como texto para poder editarlo antes de analizar. */
 const state = {
@@ -140,13 +147,11 @@ libraryInput.addEventListener("change", () => {
 let filter = "";
 
 function showError(message: string): void {
-  result.className = "";
   result.replaceChildren(h("div", { class: "error", role: "alert" }, h("strong", {}, "No se pudo analizar. "), message));
 }
 
 function show(input: AnalyzeInput, res: AnalyzeResponse): void {
   state.last = { input, res };
-  result.className = "";
 
   const search = h("input", { type: "search", placeholder: "Filtrar campos…", value: filter, "aria-label": "Filtrar campos" });
   const records = h("div", { class: "records" }, ...renderRecords(res, filter));
@@ -179,8 +184,14 @@ function show(input: AnalyzeInput, res: AnalyzeResponse): void {
   result.replaceChildren(
     h(
       "div",
-      { class: "result-head" },
-      h("h2", {}, res.documento.fuente || "Programa"),
+      { class: "result-head fade-in" },
+      h(
+        "h2",
+        {},
+        h("code", {}, res.documento.fuente || "programa"),
+        " ",
+        h("span", { class: "badge accent" }, languageName(res.documento.lenguaje)),
+      ),
       h(
         "div",
         { class: "actions" },
@@ -204,7 +215,7 @@ form.addEventListener("submit", async (e) => {
     return;
   }
   analyzeButton.disabled = true;
-  analyzeButton.textContent = "Analizando…";
+  analyzeButton.replaceChildren(h("span", { class: "spinner", "aria-hidden": "true" }), " Analizando…");
   try {
     show(input, await analyze(input));
   } catch (err) {
@@ -223,8 +234,7 @@ byId<HTMLButtonElement>("clear").addEventListener("click", () => {
   filter = "";
   renderLibrary();
   setBadge("sin detectar", "muted");
-  result.className = "empty";
-  result.replaceChildren(h("p", {}, "El diseño aparece acá: campo, tipo, desde/hasta, longitud y totales por registro."));
+  result.replaceChildren(...emptyState.map((n) => n.cloneNode(true)));
 });
 
 // ---------- ejemplos ----------
