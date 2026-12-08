@@ -154,3 +154,21 @@ tr.redefine td.name { font-style: italic; color: var(--text-2); }
 .record.unselected:hover { opacity: 0.8; }
 
 .drop-sm { padding: 0.75rem; }
+
+/* Anchos: los registros no deben estirar el panel (los hijos de grid tienen min-width:auto),
+   y todas las tablas comparten las mismas columnas para que se lean alineadas. */
+.records > *, .record, .record .table-wrap { min-width: 0; }
+.record .table-wrap { max-width: 100%; }
+.record table { table-layout: fixed; width: 100%; min-width: 920px; }
+.record th:nth-child(1) { width: 64px; }
+.record th:nth-child(2) { width: 24%; }
+.record th:nth-child(3) { width: 118px; }
+.record th:nth-child(4) { width: 15%; }
+.record th:nth-child(5),
+.record th:nth-child(6),
+.record th:nth-child(7),
+.record th:nth-child(8) { width: 72px; text-align: right; }
+.record th:nth-child(9) { width: 18%; }
+.record td { overflow: hidden; text-overflow: ellipsis; }
+.record td:last-child { white-space: normal; }
+.record > .totals { overflow-wrap: anywhere; }
