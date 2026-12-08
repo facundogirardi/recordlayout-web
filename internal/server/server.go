@@ -20,6 +20,7 @@ import (
 	"github.com/facundogirardi/recordlayout/analyze"
 	"github.com/facundogirardi/recordlayout/detect"
 	"github.com/facundogirardi/recordlayout/export"
+	"github.com/facundogirardi/recordlayout/layout"
 
 	"github.com/facundogirardi/recordlayout-web/internal/samples"
 )
@@ -82,7 +83,8 @@ func handleDetect(w http.ResponseWriter, r *http.Request) {
 //	expandir    "1" para desplegar OCCURS
 //	formato     json (default), csv, totales-csv o documento (solo el export.Document)
 //	separador   "," (default) o ";"
-//	registro    cero o más índices (desde 0) de los registros a exportar; vacío = todos
+//	registro    cero o más índices (desde 0) de los registros a exportar; vacío = todos los
+//	            exportables (las vistas DDM de Natural nunca se exportan)
 func handleAnalyze(w http.ResponseWriter, r *http.Request) {
 	r.Body = http.MaxBytesReader(w, r.Body, maxRequest)
 	if err := r.ParseMultipartForm(maxRequest); err != nil {
@@ -131,8 +133,10 @@ func handleAnalyze(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	doc := export.Build(rep, export.Options{ExpandOccurs: r.FormValue("expandir") == "1", Source: name})
-	if sel := r.MultipartForm.Value["registro"]; len(sel) > 0 {
-		if err := selectRecords(&doc, sel); err != nil {
+	// La respuesta JSON del análisis lleva todos los registros (la interfaz muestra las vistas DDM como
+	// información); las descargas llevan solo los registros exportables elegidos.
+	if f := r.FormValue("formato"); f != "" && f != "json" {
+		if err := selectRecords(&doc, r.MultipartForm.Value["registro"]); err != nil {
 			writeError(w, http.StatusBadRequest, err.Error())
 			return
 		}
@@ -285,20 +289,35 @@ func logging(log *slog.Logger, next http.Handler) http.Handler {
 	})
 }
 
-// selectRecords deja en el documento solo los registros pedidos (por índice) y recalcula los totales.
+// IsView indica si el registro es una vista DDM de Natural (DEFINE DATA ... VIEW OF). Sus campos y formatos
+// están en el DDM, no en el programa: no es un diseño de registro propio y no se exporta.
+func IsView(rec export.RecordDoc) bool {
+	return len(rec.Fields) > 0 && rec.Fields[0].Type == layout.TypeView
+}
+
+// selectRecords deja en el documento solo los registros exportables pedidos (por índice) y recalcula los
+// totales. Sin índices quedan todos los exportables. Las vistas DDM nunca se exportan.
 // Los importados y las advertencias se conservan: describen al programa completo.
 func selectRecords(doc *export.Document, indexes []string) error {
 	keep := make([]bool, len(doc.Records))
+	if len(indexes) == 0 {
+		for i := range keep {
+			keep[i] = true
+		}
+	}
 	for _, s := range indexes {
 		i, err := strconv.Atoi(strings.TrimSpace(s))
 		if err != nil || i < 0 || i >= len(doc.Records) {
 			return fmt.Errorf("registro inválido: %q (hay %d registros)", s, len(doc.Records))
 		}
+		if IsView(doc.Records[i]) {
+			return fmt.Errorf("%s es una vista DDM: no se exporta como diseño de registro", doc.Records[i].Name)
+		}
 		keep[i] = true
 	}
 	selected := doc.Records[:0:0]
 	for i, rec := range doc.Records {
-		if keep[i] {
+		if keep[i] && !IsView(rec) {
 			selected = append(selected, rec)
 		}
 	}

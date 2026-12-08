@@ -107,7 +107,7 @@ function depthOf(f: Row): number {
   return f.ruta.split(".").length - 1;
 }
 
-function record(r: RecordDoc, filter: string, selected: boolean): HTMLElement | null {
+function record(r: RecordDoc, filter: string): HTMLElement | null {
   const fields = r.campos ?? [];
   const shown = filter ? fields.filter((f) => f.ruta.toLowerCase().includes(filter)) : fields;
   if (filter && shown.length === 0 && !r.registro.toLowerCase().includes(filter)) return null;
@@ -115,7 +115,7 @@ function record(r: RecordDoc, filter: string, selected: boolean): HTMLElement | 
   const byType = (t.por_tipo ?? []).map((x) => `${x.tipo}: ${x.campos} campos / ${fmt.format(x.bytes)} B`).join(" · ");
   return h(
     "details",
-    { class: selected ? "record" : "record unselected", open: true },
+    { class: "record", open: true },
     h(
       "summary",
       {},
@@ -154,10 +154,25 @@ function record(r: RecordDoc, filter: string, selected: boolean): HTMLElement | 
   );
 }
 
+/** Una vista DDM de Natural: sus campos están en el DDM, no es un diseño propio y no se exporta. */
+export function isView(r: RecordDoc): boolean {
+  return r.campos?.[0]?.tipo === "vista";
+}
+
+/** Con selected, muestra solo esos registros (índices); sin selected, todos. */
 export function renderRecords(res: AnalyzeResponse, filter: string, selected?: Set<number>): HTMLElement[] {
   const f = filter.trim().toLowerCase();
-  const out = (res.documento.registros ?? []).map((r, i) => record(r, f, !selected || selected.has(i))).filter((x): x is HTMLElement => x !== null);
-  if (out.length === 0) out.push(h("p", { class: "muted" }, f ? `Ningún campo coincide con "${filter}".` : "No hay registros."));
+  const out = (res.documento.registros ?? [])
+    .map((r, i) => (selected && !selected.has(i) ? null : record(r, f)))
+    .filter((x): x is HTMLElement => x !== null);
+  if (out.length === 0) {
+    const msg = f
+      ? `Ningún campo coincide con "${filter}".`
+      : selected
+        ? "No hay diseños seleccionados: marcá al menos uno arriba para verlo acá."
+        : "No hay registros.";
+    out.push(h("p", { class: "muted" }, msg));
+  }
   return out;
 }
 

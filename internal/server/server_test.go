@@ -3,6 +3,7 @@ package server
 import (
 	"bytes"
 	"encoding/json"
+	"fmt"
 	"io"
 	"log/slog"
 	"mime/multipart"
@@ -262,5 +263,46 @@ func TestExportSelectedRecords(t *testing.T) {
 	)
 	if bad.StatusCode != http.StatusBadRequest {
 		t.Errorf("índice fuera de rango: status = %d", bad.StatusCode)
+	}
+}
+
+func TestExportSkipsDDMViews(t *testing.T) {
+	ts := newTestServer(t)
+	parts := []part{
+		{"programa", "CLIP001.NSP", sample(t, "CLIP001.NSP")},
+		{"biblioteca", "CLIL001.NSL", sample(t, "CLIL001.NSL")},
+	}
+	all := decode(t, post(t, ts.URL+"/api/analyze", parts...))
+	view := -1
+	for i, r := range all.Document.Records {
+		if IsView(r) {
+			view = i
+		}
+	}
+	if view < 0 {
+		t.Fatal("el ejemplo debería tener una vista DDM")
+	}
+
+	resp := post(t, ts.URL+"/api/analyze", append(parts, part{"formato", "", "documento"})...)
+	var doc struct {
+		Records []struct {
+			Name string `json:"registro"`
+		} `json:"registros"`
+	}
+	if err := json.NewDecoder(resp.Body).Decode(&doc); err != nil {
+		t.Fatal(err)
+	}
+	if len(doc.Records) != len(all.Document.Records)-1 {
+		t.Errorf("exportados = %d, quiero %d (todos menos la vista)", len(doc.Records), len(all.Document.Records)-1)
+	}
+	for _, r := range doc.Records {
+		if r.Name == all.Document.Records[view].Name {
+			t.Errorf("la vista %s no debería exportarse", r.Name)
+		}
+	}
+
+	bad := post(t, ts.URL+"/api/analyze", append(parts, part{"formato", "", "csv"}, part{"registro", "", fmt.Sprint(view)})...)
+	if bad.StatusCode != http.StatusBadRequest {
+		t.Errorf("pedir la vista: status = %d", bad.StatusCode)
 	}
 }

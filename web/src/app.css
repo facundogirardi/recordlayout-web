@@ -150,8 +150,6 @@ tr.redefine td.name { font-style: italic; color: var(--text-2); }
 .pick-body { display: grid; min-width: 0; gap: 0.05rem; }
 .pick-name { font-family: var(--mono); font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .pick-meta { font-size: 0.72rem; color: var(--text-3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.record.unselected { opacity: 0.45; }
-.record.unselected:hover { opacity: 0.8; }
 
 .drop-sm { padding: 0.75rem; }
 
@@ -173,3 +171,6 @@ tr.redefine td.name { font-style: italic; color: var(--text-2); }
 .record td:nth-child(4), .record td:nth-child(9) { white-space: normal; overflow-wrap: anywhere; }
 .record td .nota { display: block; color: var(--text-3); font-style: italic; }
 .record > .totals { overflow-wrap: anywhere; }
+
+.views-note { margin: 0; font-size: 0.8rem; color: var(--text-3); }
+.views-note code { font-family: var(--mono); color: var(--text-2); }

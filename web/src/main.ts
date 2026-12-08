@@ -2,7 +2,7 @@ import "./theme.css";
 import "./app.css";
 import { analyze, ApiError, detect, download, samples, type AnalyzeInput } from "./api";
 import { byId, fmt, h } from "./dom";
-import { languageName, percent, renderHeader, renderRecords } from "./render";
+import { isView, languageName, percent, renderHeader, renderRecords } from "./render";
 import { setupTheme } from "./theme";
 import type { AnalyzeResponse, ExportFormat } from "./types";
 
@@ -153,8 +153,11 @@ function showError(message: string): void {
 function show(input: AnalyzeInput, res: AnalyzeResponse): void {
   state.last = { input, res };
   const all = res.documento.registros ?? [];
-  // Diseños elegidos para exportar (índices). Arrancan todos marcados.
-  const selected = new Set(all.map((_, i) => i));
+  // Solo los diseños propios se exportan: las vistas DDM de Natural quedan afuera.
+  const exportable = all.flatMap((r, i) => (isView(r) ? [] : [i]));
+  const views = all.filter(isView);
+  // Diseños elegidos (índices sobre "all"). Arrancan todos los exportables marcados.
+  const selected = new Set(exportable);
 
   const search = h("input", { type: "search", placeholder: "Filtrar campos…", value: filter, "aria-label": "Filtrar campos" });
   const records = h("div", { class: "records" }, ...renderRecords(res, filter, selected));
@@ -176,8 +179,8 @@ function show(input: AnalyzeInput, res: AnalyzeResponse): void {
     b.addEventListener("click", async () => {
       b.disabled = true;
       try {
-        // Si están todos marcados no se manda la lista: el servidor exporta todo.
-        const pick = selected.size === all.length ? [] : [...selected].sort((a, z) => a - z);
+        // Con todos los exportables marcados no se manda la lista: el servidor exporta todos (sin vistas).
+        const pick = selected.size === exportable.length ? [] : [...selected].sort((a, z) => a - z);
         await download(input, format, sep.value, pick);
       } catch (e) {
         showError(e instanceof Error ? e.message : String(e));
@@ -191,38 +194,38 @@ function show(input: AnalyzeInput, res: AnalyzeResponse): void {
 
   // ---------- selección de diseños ----------
   const counter = h("span", { class: "badge" });
-  const checks = all.map((r, i) => {
-    const box = h("input", { type: "checkbox", checked: true, "aria-label": `Exportar ${r.registro}` });
-    box.addEventListener("change", () => {
-      if (box.checked) selected.add(i);
-      else selected.delete(i);
-      sync();
-    });
-    return box;
-  });
+  const checks = new Map<number, HTMLInputElement>();
   const list = h(
     "div",
     { class: "pick-list" },
-    ...all.map((r, i) =>
-      h(
+    ...exportable.map((i) => {
+      const r = all[i]!;
+      const box = h("input", { type: "checkbox", checked: true, "aria-label": `Exportar ${r.registro}` });
+      box.addEventListener("change", () => {
+        if (box.checked) selected.add(i);
+        else selected.delete(i);
+        sync();
+      });
+      checks.set(i, box);
+      return h(
         "label",
         { class: "pick" },
-        checks[i],
+        box,
         h(
           "span",
           { class: "pick-body" },
           h("span", { class: "pick-name", title: r.registro }, r.registro),
           h("span", { class: "pick-meta" }, [r.seccion, `${fmt.format(r.longitud)} bytes`].filter(Boolean).join(" · ")),
         ),
-      ),
-    ),
+      );
+    }),
   );
   const setAll = (on: boolean) => {
-    checks.forEach((c, i) => {
+    for (const [i, c] of checks) {
       c.checked = on;
       if (on) selected.add(i);
       else selected.delete(i);
-    });
+    }
     sync();
   };
   const allButton = h("button", { type: "button", class: "ghost" }, "Todos");
@@ -230,7 +233,7 @@ function show(input: AnalyzeInput, res: AnalyzeResponse): void {
   allButton.addEventListener("click", () => setAll(true));
   noneButton.addEventListener("click", () => setAll(false));
   function sync(): void {
-    counter.textContent = `${selected.size} de ${all.length}`;
+    counter.textContent = `${selected.size} de ${exportable.length}`;
     counter.className = selected.size === 0 ? "badge warn" : "badge accent";
     for (const b of buttons) b.disabled = selected.size === 0;
     redraw();
@@ -244,6 +247,15 @@ function show(input: AnalyzeInput, res: AnalyzeResponse): void {
     exportButton("CSV totales", "totales-csv"),
     sep,
   );
+  const viewsNote =
+    views.length > 0
+      ? h(
+          "p",
+          { class: "views-note" },
+          `${views.length === 1 ? "Vista DDM" : "Vistas DDM"} (no se exportan; sus formatos están en el DDM): `,
+          ...views.flatMap((v, k) => [k > 0 ? ", " : "", h("code", {}, v.registro)]),
+        )
+      : null;
 
   result.replaceChildren(
     h(
@@ -258,21 +270,26 @@ function show(input: AnalyzeInput, res: AnalyzeResponse): void {
       ),
     ),
     ...renderHeader(res),
-    ...(all.length > 0
-      ? [h(
-          "section",
-          { class: "block export-box" },
+    ...(exportable.length > 0
+      ? [
           h(
-            "div",
-            { class: "row-between" },
-            h("h2", {}, "Diseños a exportar ", counter),
-            all.length > 1 ? h("div", { class: "actions" }, allButton, noneButton) : null,
+            "section",
+            { class: "block export-box" },
+            h(
+              "div",
+              { class: "row-between" },
+              h("h2", {}, "Diseños a exportar ", counter),
+              exportable.length > 1 ? h("div", { class: "actions" }, allButton, noneButton) : null,
+            ),
+            exportable.length > 1 ? list : null,
+            viewsNote,
+            exportBar,
           ),
-          all.length > 1 ? list : null,
-          exportBar,
-        )]
-      : []),
-    h("div", { class: "row-between block" }, h("h2", {}, "Registros"), search),
+        ]
+      : viewsNote
+        ? [h("section", { class: "block export-box" }, viewsNote)]
+        : []),
+    h("div", { class: "row-between block" }, h("h2", {}, "Diseños seleccionados"), search),
     records,
   );
   sync();
