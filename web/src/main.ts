@@ -158,10 +158,12 @@ function show(input: AnalyzeInput, res: AnalyzeResponse): void {
   const views = all.filter(isView);
   // Diseños elegidos (índices sobre "all"). Arrancan todos los exportables marcados.
   const selected = new Set(exportable);
+  // Si el programa solo tiene vistas DDM no hay nada que elegir: se muestran todas.
+  const shown = exportable.length > 0 ? selected : undefined;
 
   const search = h("input", { type: "search", placeholder: "Filtrar campos…", value: filter, "aria-label": "Filtrar campos" });
-  const records = h("div", { class: "records" }, ...renderRecords(res, filter, selected));
-  const redraw = () => records.replaceChildren(...renderRecords(res, filter, selected));
+  const records = h("div", { class: "records" }, ...renderRecords(res, filter, shown));
+  const redraw = () => records.replaceChildren(...renderRecords(res, filter, shown));
   search.addEventListener("input", () => {
     filter = search.value;
     redraw();
@@ -289,7 +291,7 @@ function show(input: AnalyzeInput, res: AnalyzeResponse): void {
       : viewsNote
         ? [h("section", { class: "block export-box" }, viewsNote)]
         : []),
-    h("div", { class: "row-between block" }, h("h2", {}, "Diseños seleccionados"), search),
+    h("div", { class: "row-between block" }, h("h2", {}, exportable.length > 0 ? "Diseños seleccionados" : "Registros"), search),
     records,
   );
   sync();
