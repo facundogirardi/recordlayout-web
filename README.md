@@ -2,6 +2,8 @@
 
 [![ci](https://github.com/facundogirardi/recordlayout-web/actions/workflows/ci.yml/badge.svg)](https://github.com/facundogirardi/recordlayout-web/actions/workflows/ci.yml)
 
+**Demo:** <https://recordlayout-web-1002593836580.us-central1.run.app>
+
 Aplicación web para documentar **diseños de registro** de programas mainframe. Subís un programa **COBOL** o
 **Natural (Software AG)**. La aplicación:
 
@@ -38,7 +40,7 @@ navegador ──▶ POST /api/analyze (multipart) ──▶ internal/server ─�
 | `POST` | `/api/analyze` | multipart: `programa` (archivo) o `fuente` + `nombre`, `biblioteca` (0..n archivos), `lenguaje` (`cobol`, `natural` o vacío), `expandir=1`, `formato` (`json`, `documento`, `csv`, `totales-csv`), `separador` (`,` o `;`) |
 | `POST` | `/api/detect` | body con el fuente en texto plano → `{lenguaje, confianza, puntaje_cobol, puntaje_natural}` |
 | `GET` | `/api/samples` | programas de ejemplo embebidos |
-| `GET` | `/healthz` | health check |
+| `GET` | `/health` | health check (también `/healthz`, salvo en Cloud Run, que reserva esa ruta) |
 
 ```bash
 curl -F programa=@MOVIM.cbl -F biblioteca=@CLIENTE.cpy http://localhost:8080/api/analyze

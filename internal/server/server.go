@@ -44,10 +44,13 @@ type apiError struct {
 // New arma el handler. static es el frontend compilado (puede ser nil en tests).
 func New(static fs.FS, log *slog.Logger) http.Handler {
 	mux := http.NewServeMux()
-	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, _ *http.Request) {
+	// Cloud Run reserva /healthz (lo responde su frontend con 404), por eso también existe /health.
+	health := func(w http.ResponseWriter, _ *http.Request) {
 		w.Header().Set("Content-Type", "text/plain; charset=utf-8")
 		_, _ = io.WriteString(w, "ok")
-	})
+	}
+	mux.HandleFunc("GET /health", health)
+	mux.HandleFunc("GET /healthz", health)
 	mux.HandleFunc("POST /api/detect", handleDetect)
 	mux.HandleFunc("POST /api/analyze", handleAnalyze)
 	mux.HandleFunc("GET /api/samples", func(w http.ResponseWriter, _ *http.Request) {
@@ -266,7 +269,7 @@ func logging(log *slog.Logger, next http.Handler) http.Handler {
 		start := time.Now()
 		rec := &statusRecorder{ResponseWriter: w, status: http.StatusOK}
 		next.ServeHTTP(rec, r)
-		if r.URL.Path == "/healthz" {
+		if r.URL.Path == "/health" || r.URL.Path == "/healthz" {
 			return
 		}
 		log.Info("request", "method", r.Method, "path", r.URL.Path, "status", rec.status,

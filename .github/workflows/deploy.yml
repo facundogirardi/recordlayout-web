@@ -69,6 +69,6 @@ jobs:
       - name: Smoke test
         run: |
           url="${{ steps.deploy.outputs.url }}"
-          curl -fsS --retry 5 --retry-all-errors "$url/healthz"
+          curl -fsS --retry 5 --retry-all-errors "$url/health"
           curl -fsS -F programa=@internal/samples/files/CLIENTE.cpy "$url/api/analyze" | grep -q '"longitud":143'
           echo "Desplegado en $url" >> "$GITHUB_STEP_SUMMARY"

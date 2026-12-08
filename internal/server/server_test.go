@@ -215,7 +215,7 @@ func TestSamplesAndStatic(t *testing.T) {
 		t.Errorf("ejemplos = %d", len(files))
 	}
 
-	for path, want := range map[string]int{"/": 200, "/registros/x": 200, "/assets/app.js": 200, "/assets/nope.js": 404, "/healthz": 200} {
+	for path, want := range map[string]int{"/": 200, "/registros/x": 200, "/assets/app.js": 200, "/assets/nope.js": 404, "/healthz": 200, "/health": 200} {
 		resp, err := http.Get(ts.URL + path)
 		if err != nil {
 			t.Fatal(err)

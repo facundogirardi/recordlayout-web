@@ -51,7 +51,7 @@ jobs:
       - name: Smoke test del contenedor
         run: |
           docker run -d --rm -p 8080:8080 --name app recordlayout-web
-          for i in $(seq 1 20); do curl -fs localhost:8080/healthz && break; sleep 0.5; done
+          for i in $(seq 1 20); do curl -fs localhost:8080/health && break; sleep 0.5; done
           curl -fs localhost:8080/ | grep -q '<title>recordlayout'
           curl -fs -F programa=@internal/samples/files/CLIENTE.cpy localhost:8080/api/analyze | grep -q '"longitud":143'
           docker stop app
