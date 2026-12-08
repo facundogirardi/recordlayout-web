@@ -93,16 +93,66 @@ GitHub Actions se autentica con **Workload Identity Federation**, sin claves de 
 El costo queda acotado: escala a cero sin tráfico, tiene como máximo 2 instancias de 256 MiB y Artifact Registry
 conserva solo las últimas imágenes. Con uso normal entra en la capa gratuita de Cloud Run.
 
-Configuración inicial, una sola vez, desde [Cloud Shell](https://shell.cloud.google.com):
+Mientras el repo no tenga las variables de GCP, el workflow de deploy se saltea (queda como *skipped*) sin fallar.
 
-```bash
-gh repo clone facundogirardi/recordlayout-web && cd recordlayout-web
-./deploy/setup-gcp.sh MI-PROYECTO        # habilita APIs, crea Artifact Registry, cuentas de servicio y WIF
-# el script también carga las variables del repo en GitHub; después:
-gh workflow run deploy -R facundogirardi/recordlayout-web
-```
+### Configuración inicial en GCP (una sola vez)
 
-Mientras el repo no tenga las variables de GCP, el workflow de deploy se saltea sin fallar.
+No hace falta instalar nada en tu máquina: todo se hace desde la consola web de GCP.
+
+1. **Crear el proyecto.** En <https://console.cloud.google.com>, abrí el selector de proyecto (arriba a la
+   izquierda) → **New project**. Anotá el **Project ID**, que puede ser distinto del nombre: GCP a veces le agrega
+   números.
+2. **Vincular la facturación.** Andá a ☰ → **Billing** → **My projects** y asociá una cuenta de facturación al
+   proyecto. Cloud Run tiene capa gratuita, pero igual la pide.
+3. **Crear una alerta de presupuesto (recomendado).** En ☰ → **Billing** → **Budgets & alerts**, creá una alerta
+   de USD 5 para recibir un mail si el gasto sube.
+4. **Abrir Cloud Shell.** Es el ícono `>_` arriba a la derecha de la consola: una terminal en el navegador que ya
+   trae `gcloud` y `gh`.
+5. **Correr el script de configuración**, cambiando `MI-PROJECT-ID` por el ID del paso 1:
+
+   ```bash
+   gh auth login        # GitHub.com → Login with a web browser
+   gh repo clone facundogirardi/recordlayout-web && cd recordlayout-web
+   gcloud config set project MI-PROJECT-ID
+   ./deploy/setup-gcp.sh MI-PROJECT-ID
+   ```
+
+   El script hace lo siguiente:
+
+   - habilita las APIs;
+   - crea el repositorio de imágenes con limpieza automática;
+   - crea las cuentas de servicio y el acceso sin claves desde GitHub;
+   - carga las variables `GCP_*` en el repo.
+
+   Tiene que terminar con `facundogirardi/recordlayout-web listo`. Se puede volver a ejecutar sin problema: no
+   duplica nada.
+6. **Desplegar.** Corré `gh workflow run deploy -R facundogirardi/recordlayout-web`, o en GitHub andá a
+   **Actions** → **deploy** → **Run workflow**. Después de esto, cada push a `main` se despliega solo.
+
+### Dónde ver la web
+
+- **En la consola de GCP:** ☰ → **Cloud Run** → servicio `recordlayout-web`. La URL (`https://recordlayout-web-….run.app`)
+  aparece arriba. Desde ahí también se ven las métricas, los logs y las revisiones.
+- **En GitHub:** **Actions** → la ejecución de **deploy**. La URL figura en el resumen y en el entorno `cloud-run`.
+- **Desde Cloud Shell:**
+  `gcloud run services describe recordlayout-web --region us-central1 --format 'value(status.url)'`
+
+### Problemas frecuentes
+
+| Síntoma | Causa | Solución |
+|---|---|---|
+| El deploy queda *skipped* | El repo no tiene las variables `GCP_*` | Correr el paso 5 hasta el final. Las variables se ven en GitHub → Settings → Secrets and variables → Actions → Variables. |
+| `Projects instance [...] not found` | El ID del proyecto es otro | Ver el ID real con `gcloud projects list` (columna PROJECT_ID). |
+| Error de *billing* al habilitar las APIs | El proyecto no tiene facturación | Ir a Billing → My projects → Change billing. Después, volver a correr el script. |
+| `gh no tiene sesión iniciada` | Falta `gh auth login` en Cloud Shell | Iniciar sesión y volver a correr el script, o cargar a mano las variables que imprime. |
+| El script se corta a mitad de camino | Un paso falló o se cerró la sesión | Volver a correrlo: retoma sin duplicar nada. |
+| En el deploy: `Permission denied` o `unauthorized_client` | El script no llegó a configurar WIF o los permisos | Volver a correr el script hasta que termine con `listo`. |
+
+### Costo
+
+Con el tráfico de un portfolio, el costo es prácticamente cero: Cloud Run cobra solo mientras atiende requests y
+escala a cero. Para dar de baja todo, borrá el servicio en Cloud Run o directamente el proyecto
+(☰ → IAM & Admin → Settings → **Shut down**).
 
 ## Licencia
 
