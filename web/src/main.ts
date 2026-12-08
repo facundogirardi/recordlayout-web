@@ -289,6 +289,8 @@ form.addEventListener("submit", async (e) => {
   analyzeButton.replaceChildren(h("span", { class: "spinner", "aria-hidden": "true" }), " Analizando…");
   try {
     show(input, await analyze(input));
+    // En pantallas angostas el resultado queda debajo del formulario: lo traemos a la vista.
+    if (window.matchMedia("(max-width: 1180px)").matches) result.scrollIntoView({ behavior: "smooth", block: "start" });
   } catch (err) {
     showError(err instanceof ApiError || err instanceof Error ? err.message : String(err));
   } finally {
