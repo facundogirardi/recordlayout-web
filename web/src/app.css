@@ -163,12 +163,12 @@ tr.redefine td.name { font-style: italic; color: var(--text-2); }
 .record th:nth-child(1) { width: 64px; }
 .record th:nth-child(2) { width: 24%; }
 .record th:nth-child(3) { width: 118px; }
-.record th:nth-child(4) { width: 15%; }
+.record th:nth-child(4) { width: 17%; }
 .record th:nth-child(5),
 .record th:nth-child(6),
 .record th:nth-child(7),
 .record th:nth-child(8) { width: 72px; text-align: right; }
 .record th:nth-child(9) { width: 18%; }
 .record td { overflow: hidden; text-overflow: ellipsis; }
-.record td:last-child { white-space: normal; }
+.record td:nth-child(9), .record td:last-child { white-space: normal; overflow-wrap: anywhere; }
 .record > .totals { overflow-wrap: anywhere; }
