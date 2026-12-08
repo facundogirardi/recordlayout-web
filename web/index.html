@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>recordlayout · diseños de registro COBOL y Natural</title>
+  </head>
+  <body>
+    <header class="top">
+      <div>
+        <h1>recordlayout</h1>
+        <p>Subí un programa COBOL o Natural: detecta el lenguaje, encuentra sus diseños de registro (propios e importados) y los exporta a JSON o CSV.</p>
+      </div>
+      <a class="repo" href="https://github.com/facundogirardi/recordlayout-web" rel="noopener">GitHub</a>
+    </header>
+
+    <main>
+      <section class="panel input" aria-label="Entrada">
+        <form id="form">
+          <div class="field">
+            <label for="program-file">Programa</label>
+            <div id="drop" class="drop">
+              <input type="file" id="program-file" />
+              <span>Arrastrá el archivo acá o elegilo. También podés pegar el fuente abajo.</span>
+            </div>
+          </div>
+
+          <div class="field">
+            <div class="row-between">
+              <label for="source">Fuente</label>
+              <span id="detected" class="badge muted">sin detectar</span>
+            </div>
+            <textarea id="source" spellcheck="false" placeholder="       01  REG-CLIENTE.&#10;           05  CLI-NUMERO    PIC 9(8)."></textarea>
+            <input type="text" id="name" placeholder="nombre del programa (opcional)" />
+          </div>
+
+          <div class="field">
+            <label for="library">Biblioteca (copybooks, LDA, PDA, GDA)</label>
+            <input type="file" id="library" multiple />
+            <ul id="library-list" class="chips"></ul>
+          </div>
+
+          <div class="field inline">
+            <label for="language">Lenguaje</label>
+            <select id="language">
+              <option value="">Detectar automáticamente</option>
+              <option value="cobol">COBOL</option>
+              <option value="natural">Natural (Software AG)</option>
+            </select>
+          </div>
+
+          <label class="check"><input type="checkbox" id="expand" /> Desplegar OCCURS en cada ocurrencia</label>
+
+          <div class="actions">
+            <button type="submit" class="primary" id="analyze">Analizar</button>
+            <button type="button" id="clear">Limpiar</button>
+          </div>
+
+          <details class="samples">
+            <summary>Probar con un ejemplo</summary>
+            <p>Carga el programa con su biblioteca (queda un import sin resolver a propósito).</p>
+            <div class="actions">
+              <button type="button" data-sample="MOVIM.cbl">COBOL · MOVIM.cbl</button>
+              <button type="button" data-sample="CLIP001.NSP">Natural · CLIP001.NSP</button>
+            </div>
+          </details>
+        </form>
+      </section>
+
+      <section class="panel output" aria-label="Resultado" aria-live="polite">
+        <div id="result" class="empty">
+          <p>El diseño aparece acá: campo, tipo, desde/hasta, longitud y totales por registro.</p>
+        </div>
+      </section>
+    </main>
+
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

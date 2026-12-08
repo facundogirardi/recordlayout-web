@@ -1,0 +1,34 @@
+* CLIP001 - Listado de clientes con saldo
+* Autor: Facundo Girardi
+DEFINE DATA
+PARAMETER
+1 #P-FECHA          (A8)
+1 #P-SUCURSAL       (N4)
+LOCAL USING CLIL001
+LOCAL USING CTAL002
+LOCAL
+1 CLIENTES VIEW OF CLIENTES
+  2 NUMERO
+  2 NOMBRE          (A30)
+  2 SALDO
+1 #REG-SALIDA
+  2 #R-NUMERO       (N10)
+  2 #R-NOMBRE       (A30)
+  2 #R-SALDO        (P13.2)   /* saldo con 2 decimales
+  2 #R-FILLER       (A5)
+  2 REDEFINE #R-FILLER
+    3 #R-COD        (A2)
+    3 #R-SUC        (N3)
+1 #I                (I4)
+1 #TOTAL            (P15.2) INIT <0>
+1 #MENSAJE          (A) DYNAMIC
+1 #TEXTOS           (A20/1:2) INIT <'Linea uno',
+                                    'Linea dos'>
+END-DEFINE
+*
+READ CLIENTES BY NUMERO
+  IF SALDO > 0
+    ADD SALDO TO #TOTAL
+  END-IF
+END-READ
+END

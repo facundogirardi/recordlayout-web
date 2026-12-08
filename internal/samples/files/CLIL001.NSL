@@ -1,0 +1,15 @@
+* CLIL001 - LDA del maestro de clientes
+DEFINE DATA LOCAL
+1 #CLIENTE
+  2 #NUMERO          (N10)
+  2 #NOMBRE          (A30)
+  2 #SALDO           (P11.2)
+  2 #FECHA-ALTA      (D)
+  2 #ACTIVO          (L)
+  2 #CUENTAS         (1:5)
+    3 #CTA-NRO       (A12)
+    3 #CTA-TIPO      (A1)
+  2 #ULT-MOVIM       (N7.2/1:3)
+1 REDEFINE #CLIENTE
+  2 #CLAVE           (A10)
+END-DEFINE

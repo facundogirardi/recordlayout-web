@@ -1,0 +1,5 @@
+/internal/web/dist/*
+!/internal/web/dist/.gitkeep
+/web/node_modules/
+/server
+/server.exe
