@@ -208,9 +208,12 @@ function show(input: AnalyzeInput, res: AnalyzeResponse): void {
         "label",
         { class: "pick" },
         checks[i],
-        h("span", { class: "pick-name" }, r.registro),
-        r.seccion ? h("span", { class: "muted" }, r.seccion) : null,
-        h("span", { class: "pick-len" }, `${fmt.format(r.longitud)} B`),
+        h(
+          "span",
+          { class: "pick-body" },
+          h("span", { class: "pick-name", title: r.registro }, r.registro),
+          h("span", { class: "pick-meta" }, [r.seccion, `${fmt.format(r.longitud)} bytes`].filter(Boolean).join(" · ")),
+        ),
       ),
     ),
   );
