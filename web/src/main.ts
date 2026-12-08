@@ -255,8 +255,8 @@ function show(input: AnalyzeInput, res: AnalyzeResponse): void {
       ),
     ),
     ...renderHeader(res),
-    all.length > 0
-      ? h(
+    ...(all.length > 0
+      ? [h(
           "section",
           { class: "block export-box" },
           h(
@@ -267,8 +267,8 @@ function show(input: AnalyzeInput, res: AnalyzeResponse): void {
           ),
           all.length > 1 ? list : null,
           exportBar,
-        )
-      : null,
+        )]
+      : []),
     h("div", { class: "row-between block" }, h("h2", {}, "Registros"), search),
     records,
   );
