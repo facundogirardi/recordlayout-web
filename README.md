@@ -98,7 +98,7 @@ Configuración inicial, una sola vez, desde [Cloud Shell](https://shell.cloud.go
 ```bash
 gh repo clone facundogirardi/recordlayout-web && cd recordlayout-web
 ./deploy/setup-gcp.sh MI-PROYECTO        # habilita APIs, crea Artifact Registry, cuentas de servicio y WIF
-# ejecutá los `gh variable set …` que imprime el script, y después:
+# el script también carga las variables del repo en GitHub; después:
 gh workflow run deploy -R facundogirardi/recordlayout-web
 ```
 

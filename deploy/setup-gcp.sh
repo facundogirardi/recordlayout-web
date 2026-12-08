@@ -69,15 +69,28 @@ for repo in "${REPOS[@]}"; do
 done
 
 WIF="projects/$NUMBER/locations/global/workloadIdentityPools/$POOL/providers/$PROVIDER"
-echo
-echo "==> Listo. Variables del repo en GitHub:"
-for repo in "${REPOS[@]}"; do
-  cat <<VARS
-gh variable set GCP_PROJECT_ID     -R $OWNER/$repo -b "$PROJECT_ID"
-gh variable set GCP_REGION         -R $OWNER/$repo -b "$REGION"
-gh variable set GCP_WIF_PROVIDER   -R $OWNER/$repo -b "$WIF"
-gh variable set GCP_DEPLOYER_SA    -R $OWNER/$repo -b "$DEPLOYER_SA"
-gh variable set GCP_RUNTIME_SA     -R $OWNER/$repo -b "$RUNTIME_SA"
-gh variable set GCP_AR_REPO        -R $OWNER/$repo -b "$AR_REPO"
-VARS
-done
+
+echo "==> Cargando las variables en GitHub"
+declare -A VARS=(
+  [GCP_PROJECT_ID]="$PROJECT_ID"
+  [GCP_REGION]="$REGION"
+  [GCP_WIF_PROVIDER]="$WIF"
+  [GCP_DEPLOYER_SA]="$DEPLOYER_SA"
+  [GCP_RUNTIME_SA]="$RUNTIME_SA"
+  [GCP_AR_REPO]="$AR_REPO"
+)
+if gh auth status >/dev/null 2>&1; then
+  for repo in "${REPOS[@]}"; do
+    for k in "${!VARS[@]}"; do
+      gh variable set "$k" -R "$OWNER/$repo" -b "${VARS[$k]}"
+    done
+    echo "    $OWNER/$repo listo"
+  done
+  echo
+  echo "Listo. Para desplegar ahora: gh workflow run deploy -R $OWNER/${REPOS[0]}"
+  echo "(desde ahora también se despliega solo en cada push a main)"
+else
+  echo "gh no tiene sesión iniciada: corré 'gh auth login' y volvé a ejecutar este script,"
+  echo "o cargá estas variables a mano en GitHub → Settings → Secrets and variables → Actions → Variables:"
+  for k in "${!VARS[@]}"; do echo "    $k = ${VARS[$k]}"; done
+fi
