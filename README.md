@@ -71,12 +71,38 @@ Los tests (`go test ./...`) usan los programas de ejemplo de `internal/samples/f
 ```bash
 docker build -t recordlayout-web .
 docker run -p 8080:8080 recordlayout-web
-
-gcloud run deploy recordlayout-web --source . --region us-central1 --allow-unauthenticated
 ```
 
 El servidor escucha en `$PORT`. No guarda estado: los archivos se procesan en memoria y se descartan al terminar
 cada solicitud.
+
+### Despliegue continuo
+
+Cada push a `main` que pasa la CI se despliega solo ([deploy.yml](.github/workflows/deploy.yml)):
+
+1. Construye la imagen y la sube a Artifact Registry.
+2. Hace el deploy en Cloud Run.
+3. Corre un smoke test contra la URL pública.
+
+GitHub Actions se autentica con **Workload Identity Federation**, sin claves de cuenta de servicio:
+
+- solo los repos del owner pueden obtener credenciales;
+- la cuenta de despliegue tiene permisos mínimos;
+- la app corre con una cuenta de servicio sin roles.
+
+El costo queda acotado: escala a cero sin tráfico, tiene como máximo 2 instancias de 256 MiB y Artifact Registry
+conserva solo las últimas imágenes. Con uso normal entra en la capa gratuita de Cloud Run.
+
+Configuración inicial, una sola vez, desde [Cloud Shell](https://shell.cloud.google.com):
+
+```bash
+gh repo clone facundogirardi/recordlayout-web && cd recordlayout-web
+./deploy/setup-gcp.sh MI-PROYECTO        # habilita APIs, crea Artifact Registry, cuentas de servicio y WIF
+# ejecutá los `gh variable set …` que imprime el script, y después:
+gh workflow run deploy -R facundogirardi/recordlayout-web
+```
+
+Mientras el repo no tenga las variables de GCP, el workflow de deploy se saltea sin fallar.
 
 ## Licencia
 
