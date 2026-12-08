@@ -327,3 +327,9 @@ for (const button of document.querySelectorAll<HTMLButtonElement>("[data-sample]
     }
   });
 }
+
+// #ejemplo=MOVIM.cbl en la URL carga ese ejemplo al abrir la página (útil para compartir la demo).
+const sampleFromHash = new URLSearchParams(location.hash.slice(1)).get("ejemplo");
+if (sampleFromHash) {
+  document.querySelector<HTMLButtonElement>(`[data-sample="${CSS.escape(sampleFromHash)}"]`)?.click();
+}

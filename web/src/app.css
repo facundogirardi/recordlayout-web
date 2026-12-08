@@ -151,3 +151,5 @@ tr.redefine td.name { font-style: italic; color: var(--text-2); }
 .pick-len { margin-left: auto; color: var(--text-3); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .record.unselected { opacity: 0.45; }
 .record.unselected:hover { opacity: 0.8; }
+
+.drop-sm { padding: 0.75rem; }
