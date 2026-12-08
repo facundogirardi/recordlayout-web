@@ -67,8 +67,14 @@ export async function samples(): Promise<Sample[]> {
 }
 
 /** Pide el archivo al servidor y dispara la descarga en el navegador. */
-export async function download(input: AnalyzeInput, format: ExportFormat, separator: string): Promise<void> {
+export async function download(
+  input: AnalyzeInput,
+  format: ExportFormat,
+  separator: string,
+  records: number[] = [], // índices a exportar; vacío = todos
+): Promise<void> {
   const fd = formData(input);
+  for (const i of records) fd.append("registro", String(i));
   fd.append("formato", format);
   fd.append("separador", separator);
   const resp = await check(await fetch("/api/analyze", { method: "POST", body: fd }));

@@ -226,3 +226,41 @@ func TestSamplesAndStatic(t *testing.T) {
 		}
 	}
 }
+
+func TestExportSelectedRecords(t *testing.T) {
+	ts := newTestServer(t)
+	all := decode(t, post(t, ts.URL+"/api/analyze", part{"programa", "MOVIM.cbl", sample(t, "MOVIM.cbl")}))
+	if len(all.Document.Records) < 3 {
+		t.Fatalf("se esperaban varios registros, hay %d", len(all.Document.Records))
+	}
+	want := all.Document.Records[1].Name
+
+	resp := post(t, ts.URL+"/api/analyze",
+		part{"programa", "MOVIM.cbl", sample(t, "MOVIM.cbl")},
+		part{"formato", "", "documento"},
+		part{"registro", "", "1"},
+	)
+	var doc struct {
+		Records []struct {
+			Name string `json:"registro"`
+		} `json:"registros"`
+		Totals struct {
+			Records int `json:"registros"`
+		} `json:"totales"`
+	}
+	if err := json.NewDecoder(resp.Body).Decode(&doc); err != nil {
+		t.Fatal(err)
+	}
+	if len(doc.Records) != 1 || doc.Records[0].Name != want || doc.Totals.Records != 1 {
+		t.Errorf("registros = %+v, totales = %d, quiero solo %s", doc.Records, doc.Totals.Records, want)
+	}
+
+	bad := post(t, ts.URL+"/api/analyze",
+		part{"programa", "MOVIM.cbl", sample(t, "MOVIM.cbl")},
+		part{"formato", "", "csv"},
+		part{"registro", "", "99"},
+	)
+	if bad.StatusCode != http.StatusBadRequest {
+		t.Errorf("índice fuera de rango: status = %d", bad.StatusCode)
+	}
+}

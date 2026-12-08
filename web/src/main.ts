@@ -1,7 +1,7 @@
 import "./theme.css";
 import "./app.css";
 import { analyze, ApiError, detect, download, samples, type AnalyzeInput } from "./api";
-import { byId, h } from "./dom";
+import { byId, fmt, h } from "./dom";
 import { languageName, percent, renderHeader, renderRecords } from "./render";
 import { setupTheme } from "./theme";
 import type { AnalyzeResponse, ExportFormat } from "./types";
@@ -152,12 +152,16 @@ function showError(message: string): void {
 
 function show(input: AnalyzeInput, res: AnalyzeResponse): void {
   state.last = { input, res };
+  const all = res.documento.registros ?? [];
+  // Diseños elegidos para exportar (índices). Arrancan todos marcados.
+  const selected = new Set(all.map((_, i) => i));
 
   const search = h("input", { type: "search", placeholder: "Filtrar campos…", value: filter, "aria-label": "Filtrar campos" });
-  const records = h("div", { class: "records" }, ...renderRecords(res, filter));
+  const records = h("div", { class: "records" }, ...renderRecords(res, filter, selected));
+  const redraw = () => records.replaceChildren(...renderRecords(res, filter, selected));
   search.addEventListener("input", () => {
     filter = search.value;
-    records.replaceChildren(...renderRecords(res, filter));
+    redraw();
   });
 
   const sep = h(
@@ -166,20 +170,77 @@ function show(input: AnalyzeInput, res: AnalyzeResponse): void {
     h("option", { value: "," }, "CSV con coma"),
     h("option", { value: ";" }, "CSV con punto y coma (Excel)"),
   );
+  const buttons: HTMLButtonElement[] = [];
   const exportButton = (label: string, format: ExportFormat) => {
     const b = h("button", { type: "button" }, label);
     b.addEventListener("click", async () => {
       b.disabled = true;
       try {
-        await download(input, format, sep.value);
+        // Si están todos marcados no se manda la lista: el servidor exporta todo.
+        const pick = selected.size === all.length ? [] : [...selected].sort((a, z) => a - z);
+        await download(input, format, sep.value, pick);
       } catch (e) {
         showError(e instanceof Error ? e.message : String(e));
       } finally {
-        b.disabled = false;
+        b.disabled = selected.size === 0;
       }
     });
+    buttons.push(b);
     return b;
   };
+
+  // ---------- selección de diseños ----------
+  const counter = h("span", { class: "badge" });
+  const checks = all.map((r, i) => {
+    const box = h("input", { type: "checkbox", checked: true, "aria-label": `Exportar ${r.registro}` });
+    box.addEventListener("change", () => {
+      if (box.checked) selected.add(i);
+      else selected.delete(i);
+      sync();
+    });
+    return box;
+  });
+  const list = h(
+    "div",
+    { class: "pick-list" },
+    ...all.map((r, i) =>
+      h(
+        "label",
+        { class: "pick" },
+        checks[i],
+        h("span", { class: "pick-name" }, r.registro),
+        r.seccion ? h("span", { class: "muted" }, r.seccion) : null,
+        h("span", { class: "pick-len" }, `${fmt.format(r.longitud)} B`),
+      ),
+    ),
+  );
+  const setAll = (on: boolean) => {
+    checks.forEach((c, i) => {
+      c.checked = on;
+      if (on) selected.add(i);
+      else selected.delete(i);
+    });
+    sync();
+  };
+  const allButton = h("button", { type: "button", class: "ghost" }, "Todos");
+  const noneButton = h("button", { type: "button", class: "ghost" }, "Ninguno");
+  allButton.addEventListener("click", () => setAll(true));
+  noneButton.addEventListener("click", () => setAll(false));
+  function sync(): void {
+    counter.textContent = `${selected.size} de ${all.length}`;
+    counter.className = selected.size === 0 ? "badge warn" : "badge accent";
+    for (const b of buttons) b.disabled = selected.size === 0;
+    redraw();
+  }
+
+  const exportBar = h(
+    "div",
+    { class: "actions" },
+    exportButton("JSON", "documento"),
+    exportButton("CSV campos", "csv"),
+    exportButton("CSV totales", "totales-csv"),
+    sep,
+  );
 
   result.replaceChildren(
     h(
@@ -192,19 +253,26 @@ function show(input: AnalyzeInput, res: AnalyzeResponse): void {
         " ",
         h("span", { class: "badge accent" }, languageName(res.documento.lenguaje)),
       ),
-      h(
-        "div",
-        { class: "actions" },
-        exportButton("JSON", "documento"),
-        exportButton("CSV campos", "csv"),
-        exportButton("CSV totales", "totales-csv"),
-        sep,
-      ),
     ),
     ...renderHeader(res),
+    all.length > 0
+      ? h(
+          "section",
+          { class: "block export-box" },
+          h(
+            "div",
+            { class: "row-between" },
+            h("h2", {}, "Diseños a exportar ", counter),
+            all.length > 1 ? h("div", { class: "actions" }, allButton, noneButton) : null,
+          ),
+          all.length > 1 ? list : null,
+          exportBar,
+        )
+      : null,
     h("div", { class: "row-between block" }, h("h2", {}, "Registros"), search),
     records,
   );
+  sync();
 }
 
 form.addEventListener("submit", async (e) => {

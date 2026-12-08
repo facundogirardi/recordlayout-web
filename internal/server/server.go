@@ -12,6 +12,7 @@ import (
 	"mime/multipart"
 	"net/http"
 	"path"
+	"strconv"
 	"strings"
 	"time"
 	"unicode/utf8"
@@ -81,6 +82,7 @@ func handleDetect(w http.ResponseWriter, r *http.Request) {
 //	expandir    "1" para desplegar OCCURS
 //	formato     json (default), csv, totales-csv o documento (solo el export.Document)
 //	separador   "," (default) o ";"
+//	registro    cero o más índices (desde 0) de los registros a exportar; vacío = todos
 func handleAnalyze(w http.ResponseWriter, r *http.Request) {
 	r.Body = http.MaxBytesReader(w, r.Body, maxRequest)
 	if err := r.ParseMultipartForm(maxRequest); err != nil {
@@ -129,6 +131,12 @@ func handleAnalyze(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	doc := export.Build(rep, export.Options{ExpandOccurs: r.FormValue("expandir") == "1", Source: name})
+	if sel := r.MultipartForm.Value["registro"]; len(sel) > 0 {
+		if err := selectRecords(&doc, sel); err != nil {
+			writeError(w, http.StatusBadRequest, err.Error())
+			return
+		}
+	}
 
 	sep := ','
 	if r.FormValue("separador") == ";" {
@@ -275,4 +283,32 @@ func logging(log *slog.Logger, next http.Handler) http.Handler {
 		log.Info("request", "method", r.Method, "path", r.URL.Path, "status", rec.status,
 			"duration_ms", time.Since(start).Milliseconds())
 	})
+}
+
+// selectRecords deja en el documento solo los registros pedidos (por índice) y recalcula los totales.
+// Los importados y las advertencias se conservan: describen al programa completo.
+func selectRecords(doc *export.Document, indexes []string) error {
+	keep := make([]bool, len(doc.Records))
+	for _, s := range indexes {
+		i, err := strconv.Atoi(strings.TrimSpace(s))
+		if err != nil || i < 0 || i >= len(doc.Records) {
+			return fmt.Errorf("registro inválido: %q (hay %d registros)", s, len(doc.Records))
+		}
+		keep[i] = true
+	}
+	selected := doc.Records[:0:0]
+	for i, rec := range doc.Records {
+		if keep[i] {
+			selected = append(selected, rec)
+		}
+	}
+	doc.Records = selected
+	doc.Totals.Records, doc.Totals.Fields, doc.Totals.Groups, doc.Totals.Bytes = 0, 0, 0, 0
+	for _, rec := range selected {
+		doc.Totals.Records++
+		doc.Totals.Fields += rec.Totals.Elementary
+		doc.Totals.Groups += rec.Totals.Groups
+		doc.Totals.Bytes += rec.Totals.Length
+	}
+	return nil
 }

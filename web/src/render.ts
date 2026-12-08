@@ -108,7 +108,7 @@ function depthOf(f: Row): number {
   return f.ruta.split(".").length - 1;
 }
 
-function record(r: RecordDoc, filter: string): HTMLElement | null {
+function record(r: RecordDoc, filter: string, selected: boolean): HTMLElement | null {
   const fields = r.campos ?? [];
   const shown = filter ? fields.filter((f) => f.ruta.toLowerCase().includes(filter)) : fields;
   if (filter && shown.length === 0 && !r.registro.toLowerCase().includes(filter)) return null;
@@ -116,7 +116,7 @@ function record(r: RecordDoc, filter: string): HTMLElement | null {
   const byType = (t.por_tipo ?? []).map((x) => `${x.tipo}: ${x.campos} campos / ${fmt.format(x.bytes)} B`).join(" · ");
   return h(
     "details",
-    { class: "record", open: true },
+    { class: selected ? "record" : "record unselected", open: true },
     h(
       "summary",
       {},
@@ -155,9 +155,9 @@ function record(r: RecordDoc, filter: string): HTMLElement | null {
   );
 }
 
-export function renderRecords(res: AnalyzeResponse, filter: string): HTMLElement[] {
+export function renderRecords(res: AnalyzeResponse, filter: string, selected?: Set<number>): HTMLElement[] {
   const f = filter.trim().toLowerCase();
-  const out = (res.documento.registros ?? []).map((r) => record(r, f)).filter((x): x is HTMLElement => x !== null);
+  const out = (res.documento.registros ?? []).map((r, i) => record(r, f, !selected || selected.has(i))).filter((x): x is HTMLElement => x !== null);
   if (out.length === 0) out.push(h("p", { class: "muted" }, f ? `Ningún campo coincide con "${filter}".` : "No hay registros."));
   return out;
 }
