@@ -12,7 +12,9 @@ Aplicación web para documentar **diseños de registro** de programas mainframe.
    (`COPY … REPLACING`, `LOCAL/PARAMETER/GLOBAL USING`);
 3. te avisa qué copybooks o data areas faltan, para que los subas;
 4. muestra cada campo con nivel, tipo, formato, **desde/hasta**, longitud y totales por registro;
-5. exporta a **JSON**, **CSV de campos** y **CSV de totales** (con `,` o con `;` para Excel en español).
+5. exporta a **JSON**, **CSV de campos** y **CSV de totales** (con `,` o con `;` para Excel en español). Si el
+   programa tiene muchos diseños, podés elegir uno o varios y la descarga incluye solo esos, con los totales
+   recalculados.
 
 El análisis lo hace la librería [recordlayout](https://github.com/facundogirardi/recordlayout), que también
 tiene su propia CLI. Esta aplicación le agrega la interfaz web.
@@ -30,14 +32,15 @@ navegador ──▶ POST /api/analyze (multipart) ──▶ internal/server ─�
 - **Frontend:** TypeScript estricto sin framework. Arma el DOM sin `innerHTML`, así que el contenido de un
   fuente nunca se interpreta como HTML. Detecta el lenguaje en vivo mientras escribís y admite drag & drop
   (si soltás varios archivos, el primero es el programa y el resto va a la biblioteca). Tiene filtro de
-  campos y modo oscuro.
+  campos, selección de diseños a exportar y tema oscuro/claro compartido con
+  [go-scraper](https://github.com/facundogirardi/go-scraper).
 - **Despliegue:** un único contenedor distroless que corre como usuario no root.
 
 ## API
 
 | Método | Ruta | Descripción |
 |---|---|---|
-| `POST` | `/api/analyze` | multipart: `programa` (archivo) o `fuente` + `nombre`, `biblioteca` (0..n archivos), `lenguaje` (`cobol`, `natural` o vacío), `expandir=1`, `formato` (`json`, `documento`, `csv`, `totales-csv`), `separador` (`,` o `;`) |
+| `POST` | `/api/analyze` | multipart: `programa` (archivo) o `fuente` + `nombre`, `biblioteca` (0..n archivos), `lenguaje` (`cobol`, `natural` o vacío), `expandir=1`, `formato` (`json`, `documento`, `csv`, `totales-csv`), `separador` (`,` o `;`), `registro` (0..n índices de los diseños a exportar; vacío = todos) |
 | `POST` | `/api/detect` | body con el fuente en texto plano → `{lenguaje, confianza, puntaje_cobol, puntaje_natural}` |
 | `GET` | `/api/samples` | programas de ejemplo embebidos |
 | `GET` | `/health` | health check (también `/healthz`, salvo en Cloud Run, que reserva esa ruta) |
@@ -159,3 +162,23 @@ escala a cero. Para dar de baja todo, borrá el servicio en Cloud Run o directam
 ## Licencia
 
 MIT
+
+<!-- portfolio:start -->
+---
+
+### Más proyectos
+
+Este repo forma parte de mi portfolio de **Go, Cloud (GCP), Python e IA aplicada a la modernización mainframe**.
+
+| Proyecto | Qué hace | Stack |
+|---|---|---|
+| [legacy2go-ai](https://github.com/facundogirardi/legacy2go-ai) | Traduce Natural, COBOL y JCL a Go idiomático usando Claude | Go · IA |
+| [mainframe-mcp](https://github.com/facundogirardi/mainframe-mcp) | Servidor MCP para que agentes de IA analicen JCL de z/OS | Python · MCP |
+| [recordlayout](https://github.com/facundogirardi/recordlayout) | CLI de diseños de registro a JSON/CSV con totales | Go |
+| [gcp-mainframe-ingest](https://github.com/facundogirardi/gcp-mainframe-ingest) | Pipeline serverless GCS → Eventarc → Cloud Run → BigQuery con Terraform | Go · GCP |
+| [go-scraper](https://github.com/facundogirardi/go-scraper) | Crawler concurrente con CLI y versión web en tiempo real | Go · TypeScript |
+| [mfconv](https://github.com/facundogirardi/mfconv) | Conversor de archivos mainframe (EBCDIC, COMP-3) a CSV/JSONL | Rust |
+| [go-para-natural](https://github.com/facundogirardi/go-para-natural) | Curso de Go para programadores Natural/ADABAS | Go |
+
+[Perfil de GitHub](https://github.com/facundogirardi) · [CV](https://storage.googleapis.com/cv-facundo-2026/CV-Facundo-Girardi.pdf) · [LinkedIn](https://www.linkedin.com/in/facundo-girardi/)
+<!-- portfolio:end -->
