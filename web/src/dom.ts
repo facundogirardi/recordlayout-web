@@ -26,3 +26,13 @@ export function byId<T extends HTMLElement>(id: string): T {
 }
 
 export const fmt = new Intl.NumberFormat("es-AR");
+
+/** Lee como UTF-8 y, si hay caracteres inválidos, como Latin-1 (exportaciones típicas del mainframe). */
+export async function readText(file: File): Promise<string> {
+  const buf = await file.arrayBuffer();
+  try {
+    return new TextDecoder("utf-8", { fatal: true }).decode(buf);
+  } catch {
+    return new TextDecoder("iso-8859-1").decode(buf);
+  }
+}

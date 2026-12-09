@@ -33,7 +33,12 @@
       </p>
     </section>
 
-    <main class="layout">
+    <nav class="modes" role="tablist" aria-label="Herramienta">
+      <button type="button" role="tab" class="mode active" data-mode="analizar" aria-selected="true">📋 Analizar diseño</button>
+      <button type="button" role="tab" class="mode" data-mode="convertir" aria-selected="false">🔁 Natural → COBOL</button>
+    </nav>
+
+    <main class="layout" id="view-analizar">
       <section class="panel sticky" aria-label="Entrada">
         <h2 class="panel-title"><span class="step">1</span>Programa</h2>
         <form id="form">
@@ -99,6 +104,53 @@
             </span>
             <h3>El diseño aparece acá</h3>
             <p>Campo, tipo, posiciones desde/hasta, longitud y totales por registro, con los importados resueltos. Cargá un programa o probá un ejemplo.</p>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <main class="layout" id="view-convertir" hidden>
+      <section class="panel sticky" aria-label="Natural a convertir">
+        <h2 class="panel-title"><span class="step">1</span>Diseño Natural</h2>
+        <form id="cv-form">
+          <div class="field">
+            <div id="cv-drop" class="drop">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4m0 0-4 4m4-4 4 4"/><path d="M4 16v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>
+              <strong>Subí una data area (LDA/PDA/GDA) o un programa</strong>
+              <span>Del programa se toman sus DEFINE DATA. Si soltás varios archivos, el resto va a la biblioteca</span>
+              <input type="file" id="cv-file" aria-label="Elegir data area o programa Natural" />
+            </div>
+          </div>
+          <div class="field">
+            <label for="cv-source">… o pegá el diseño</label>
+            <textarea id="cv-source" spellcheck="false" placeholder="1 #CLIENTE&#10;  2 #NUMERO   (N10)&#10;  2 #NOMBRE   (A30)&#10;  2 #SALDO    (P11.2)"></textarea>
+            <input type="text" id="cv-name" placeholder="Nombre del copybook (opcional, ej.: CLIENTE)" aria-label="Nombre del copybook" />
+          </div>
+          <h2 class="panel-title"><span class="step">2</span>Biblioteca (opcional)</h2>
+          <div class="field">
+            <div class="drop drop-sm">
+              <strong>Data areas de los LOCAL / PARAMETER USING</strong>
+              <span>Solo si convertís un programa que las usa</span>
+              <input type="file" id="cv-library" multiple aria-label="Agregar data areas" />
+            </div>
+            <ul id="cv-library-list" class="chips"></ul>
+          </div>
+          <div class="actions stretch">
+            <button type="submit" class="primary" id="cv-go">Convertir a COBOL</button>
+            <button type="button" id="cv-clear" class="ghost">Limpiar</button>
+          </div>
+          <div class="samples">
+            <span class="label">Probá con un ejemplo:</span>
+            <div class="actions"><button type="button" id="cv-sample">Natural · CLIL001.NSL</button></div>
+          </div>
+        </form>
+      </section>
+      <section class="panel" aria-label="Copybook COBOL" aria-live="polite">
+        <div id="cv-result">
+          <div class="empty">
+            <span class="empty-icon" aria-hidden="true">🔁</span>
+            <h3>El copybook COBOL aparece acá</h3>
+            <p>Listo para IBM File Manager: mismas posiciones byte a byte. A→X, N→S9, P→COMP-3, I→COMP-5, D/T→COMP-3, arreglos→OCCURS, REDEFINE→REDEFINES, nombres adaptados a COBOL.</p>
           </div>
         </div>
       </section>
