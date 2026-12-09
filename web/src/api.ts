@@ -1,4 +1,4 @@
-import type { AnalyzeResponse, Detection, ExportFormat, Sample } from "./types";
+import type { AnalyzeResponse, CobolResult, Detection, ExportFormat, Sample } from "./types";
 
 export interface AnalyzeInput {
   program: File | null;
@@ -88,4 +88,13 @@ export async function download(
   a.click();
   a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+/** Convierte los diseños Natural elegidos en un copybook COBOL (para IBM File Manager). */
+export async function cobol(input: AnalyzeInput, records: number[] = []): Promise<CobolResult> {
+  const fd = formData(input);
+  for (const i of records) fd.append("registro", String(i));
+  fd.append("formato", "cobol-json");
+  const resp = await check(await fetch("/api/analyze", { method: "POST", body: fd }));
+  return (await resp.json()) as CobolResult;
 }
