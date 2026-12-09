@@ -1,6 +1,6 @@
 import "./theme.css";
 import "./app.css";
-import { analyze, ApiError, detect, download, samples, type AnalyzeInput } from "./api";
+import { analyze, ApiError, cobol, detect, download, samples, type AnalyzeInput } from "./api";
 import { byId, fmt, h } from "./dom";
 import { isView, languageName, percent, renderHeader, renderRecords } from "./render";
 import { setupTheme } from "./theme";
@@ -194,6 +194,51 @@ function show(input: AnalyzeInput, res: AnalyzeResponse): void {
     return b;
   };
 
+  // ---------- Natural -> COBOL (File Manager solo admite copybooks COBOL) ----------
+  const isNatural = res.documento.lenguaje === "natural";
+  const cobolOut = h("div", { class: "cobol-out", hidden: true });
+  const cobolButton = h("button", { type: "button", class: "primary" }, "Convertir a COBOL");
+  const pickNow = () => (selected.size === exportable.length ? [] : [...selected].sort((a, z) => a - z));
+  cobolButton.addEventListener("click", async () => {
+    cobolButton.disabled = true;
+    try {
+      const out = await cobol(input, pickNow());
+      const copy = h("button", { type: "button" }, "Copiar");
+      copy.addEventListener("click", async () => {
+        await navigator.clipboard.writeText(out.copybook);
+        copy.textContent = "Copiado ✓";
+        setTimeout(() => (copy.textContent = "Copiar"), 1500);
+      });
+      const parts: Node[] = [h("div", { class: "actions" }, copy, exportButton("Descargar .cpy", "cobol"))];
+      if (out.advertencias.length) parts.push(h("ul", { class: "cobol-warn" }, ...out.advertencias.map((w) => h("li", {}, w))));
+      parts.push(h("pre", { class: "cobol-pre" }, out.copybook));
+      cobolOut.replaceChildren(...parts);
+      cobolOut.hidden = false;
+    } catch (e) {
+      showError(e instanceof Error ? e.message : String(e));
+    } finally {
+      cobolButton.disabled = selected.size === 0;
+    }
+  });
+  const cobolBox = isNatural
+    ? h(
+        "div",
+        { class: "cobol-box" },
+        h(
+          "div",
+          { class: "row-between" },
+          h(
+            "div",
+            {},
+            h("strong", {}, "Diseño COBOL para File Manager"),
+            h("p", { class: "muted" }, "Convierte los diseños Natural elegidos en un copybook COBOL con las mismas posiciones (A→X, N→9 zoned, P→COMP-3, I→COMP-5, D/T→COMP-3)."),
+          ),
+          cobolButton,
+        ),
+        cobolOut,
+      )
+    : null;
+
   // ---------- selección de diseños ----------
   const counter = h("span", { class: "badge" });
   const checks = new Map<number, HTMLInputElement>();
@@ -238,6 +283,9 @@ function show(input: AnalyzeInput, res: AnalyzeResponse): void {
     counter.textContent = `${selected.size} de ${exportable.length}`;
     counter.className = selected.size === 0 ? "badge warn" : "badge accent";
     for (const b of buttons) b.disabled = selected.size === 0;
+    cobolButton.disabled = selected.size === 0;
+    // La conversión mostrada corresponde a la selección anterior: se oculta hasta volver a convertir.
+    cobolOut.hidden = true;
     redraw();
   }
 
@@ -286,6 +334,7 @@ function show(input: AnalyzeInput, res: AnalyzeResponse): void {
             exportable.length > 1 ? list : null,
             viewsNote,
             exportBar,
+            cobolBox,
           ),
         ]
       : viewsNote

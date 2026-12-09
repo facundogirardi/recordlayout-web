@@ -92,4 +92,11 @@ export interface Sample {
   contenido: string;
 }
 
-export type ExportFormat = "documento" | "csv" | "totales-csv";
+export type ExportFormat = "documento" | "csv" | "totales-csv" | "cobol";
+
+/** Copybook COBOL generado desde un diseño Natural (formato cobol-json). */
+export interface CobolResult {
+  copybook: string;
+  registros: number;
+  advertencias: string[];
+}

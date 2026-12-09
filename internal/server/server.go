@@ -22,6 +22,7 @@ import (
 	"github.com/facundogirardi/recordlayout/export"
 	"github.com/facundogirardi/recordlayout/layout"
 
+	"github.com/facundogirardi/recordlayout-web/internal/cobolgen"
 	"github.com/facundogirardi/recordlayout-web/internal/samples"
 )
 
@@ -81,7 +82,9 @@ func handleDetect(w http.ResponseWriter, r *http.Request) {
 //	biblioteca  cero o más copybooks / data areas para resolver COPY y USING
 //	lenguaje    "cobol", "natural" o vacío para detectar
 //	expandir    "1" para desplegar OCCURS
-//	formato     json (default), csv, totales-csv o documento (solo el export.Document)
+//	formato     json (default), csv, totales-csv, documento (solo el export.Document),
+//	            cobol (copybook .cpy desde Natural, para File Manager) o cobol-json (el copybook y
+//	            sus advertencias, para mostrarlo en pantalla)
 //	separador   "," (default) o ";"
 //	registro    cero o más índices (desde 0) de los registros a exportar; vacío = todos los
 //	            exportables (las vistas DDM de Natural nunca se exportan)
@@ -170,8 +173,20 @@ func handleAnalyze(w http.ResponseWriter, r *http.Request) {
 		_ = export.TotalsCSV(&buf, doc, sep)
 		download(w, "text/csv; charset=utf-8", base+"_totales.csv")
 		_, _ = buf.WriteTo(w)
+	case "cobol", "cobol-json":
+		if rep.Language != detect.Natural {
+			writeError(w, http.StatusBadRequest, "la conversión a COBOL es para diseños Natural: este fuente ya es COBOL")
+			return
+		}
+		res := cobolgen.Generate(pickRecords(rep.Records, r.MultipartForm.Value["registro"]), cobolgen.Options{Source: name})
+		if r.FormValue("formato") == "cobol-json" {
+			writeJSON(w, http.StatusOK, res)
+			return
+		}
+		download(w, "text/plain; charset=utf-8", base+".cpy")
+		_, _ = io.WriteString(w, res.Text)
 	default:
-		writeError(w, http.StatusBadRequest, "formato inválido: json, documento, csv o totales-csv")
+		writeError(w, http.StatusBadRequest, "formato inválido: json, documento, csv, totales-csv, cobol o cobol-json")
 	}
 }
 
@@ -330,4 +345,19 @@ func selectRecords(doc *export.Document, indexes []string) error {
 		doc.Totals.Bytes += rec.Totals.Length
 	}
 	return nil
+}
+
+// pickRecords devuelve los registros pedidos por índice (ya validados por selectRecords); sin índices,
+// todos. Las vistas DDM las descarta el generador.
+func pickRecords(all []*layout.Record, indexes []string) []*layout.Record {
+	if len(indexes) == 0 {
+		return all
+	}
+	var out []*layout.Record
+	for _, s := range indexes {
+		if i, err := strconv.Atoi(strings.TrimSpace(s)); err == nil && i >= 0 && i < len(all) {
+			out = append(out, all[i])
+		}
+	}
+	return out
 }

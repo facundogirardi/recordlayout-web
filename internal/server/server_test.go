@@ -306,3 +306,45 @@ func TestExportSkipsDDMViews(t *testing.T) {
 		t.Errorf("pedir la vista: status = %d", bad.StatusCode)
 	}
 }
+
+func TestExportNaturalToCobol(t *testing.T) {
+	ts := newTestServer(t)
+	parts := []part{
+		{"programa", "CLIP001.NSP", sample(t, "CLIP001.NSP")},
+		{"biblioteca", "CLIL001.NSL", sample(t, "CLIL001.NSL")},
+		{"formato", "", "cobol"},
+	}
+	resp := post(t, ts.URL+"/api/analyze", parts...)
+	if resp.StatusCode != http.StatusOK {
+		b, _ := io.ReadAll(resp.Body)
+		t.Fatalf("status = %d: %s", resp.StatusCode, b)
+	}
+	if cd := resp.Header.Get("Content-Disposition"); !strings.Contains(cd, `CLIP001.cpy`) {
+		t.Errorf("Content-Disposition = %q", cd)
+	}
+	b, _ := io.ReadAll(resp.Body)
+	text := string(b)
+	for _, want := range []string{"01  REG-SALIDA.", "05  R-SALDO PIC S9(13)V9(2) COMP-3.", "05  R-FILLER-R REDEFINES R-FILLER.", "01  CLIENTE."} {
+		if !strings.Contains(text, want) {
+			t.Errorf("falta %q en:\n%s", want, text)
+		}
+	}
+	if strings.Contains(text, "VIEW") || strings.Contains(text, "01  CLIENTES.") {
+		t.Errorf("la vista DDM no debía convertirse:\n%s", text)
+	}
+
+	js := post(t, ts.URL+"/api/analyze", append(parts[:2:2], part{"formato", "", "cobol-json"})...)
+	var res struct {
+		Copybook string   `json:"copybook"`
+		Records  int      `json:"registros"`
+		Warnings []string `json:"advertencias"`
+	}
+	if err := json.NewDecoder(js.Body).Decode(&res); err != nil || res.Copybook == "" || res.Records == 0 {
+		t.Errorf("cobol-json = %+v, %v", res, err)
+	}
+
+	cob := post(t, ts.URL+"/api/analyze", part{"programa", "CLIENTE.cpy", sample(t, "CLIENTE.cpy")}, part{"formato", "", "cobol"})
+	if cob.StatusCode != http.StatusBadRequest {
+		t.Errorf("un fuente COBOL debía dar 400, dio %d", cob.StatusCode)
+	}
+}
