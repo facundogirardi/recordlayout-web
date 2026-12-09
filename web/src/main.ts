@@ -1,7 +1,8 @@
 import "./theme.css";
 import "./app.css";
 import { analyze, ApiError, cobol, detect, download, samples, type AnalyzeInput } from "./api";
-import { byId, fmt, h } from "./dom";
+import { byId, fmt, h, readText } from "./dom";
+import { setupConvert } from "./convert";
 import { isView, languageName, percent, renderHeader, renderRecords } from "./render";
 import { setupTheme } from "./theme";
 import type { AnalyzeResponse, ExportFormat } from "./types";
@@ -20,6 +21,7 @@ const analyzeButton = byId<HTMLButtonElement>("analyze");
 const result = byId<HTMLDivElement>("result");
 
 setupTheme(document.getElementById("theme"));
+setupConvert();
 
 /** Estado vacío inicial (definido en index.html), para restaurarlo al limpiar. */
 const emptyState = [...result.childNodes].map((n) => n.cloneNode(true));
@@ -49,15 +51,6 @@ async function loadProgram(file: File): Promise<void> {
   void runDetect();
 }
 
-/** Lee como UTF-8 y, si hay caracteres inválidos, como Latin-1 (exportaciones típicas del mainframe). */
-async function readText(file: File): Promise<string> {
-  const buf = await file.arrayBuffer();
-  try {
-    return new TextDecoder("utf-8", { fatal: true }).decode(buf);
-  } catch {
-    return new TextDecoder("iso-8859-1").decode(buf);
-  }
-}
 
 programInput.addEventListener("change", () => {
   const f = programInput.files?.[0];
